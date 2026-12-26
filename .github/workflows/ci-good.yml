@@ -23,14 +23,14 @@ jobs:
         env:
           POSTGRES_DB: notes_db
           POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: ${{ secrets.DB_PASS }}
+          POSTGRES_PASSWORD: ${{ secrets.DB_PASS || 'notes_test_pass' }}
         ports:
           - 5432:5432
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U postgres -d notes_db"
           --health-interval 5s
           --health-timeout 3s
-          --health-retries 5
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -40,11 +40,12 @@ jobs:
       - run: pip install -r requirements.txt pytest ruff
       - run: ruff check app.py tests
       - env:
+          PYTHONPATH: .
           DB_HOST: 127.0.0.1
           DB_PORT: "5432"
           DB_NAME: notes_db
           DB_USER: postgres
-          DB_PASS: ${{ secrets.DB_PASS }}
+          DB_PASS: ${{ secrets.DB_PASS || 'notes_test_pass' }}
         run: pytest -q
 
   build-scan-push:
@@ -89,7 +90,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - env:
-          DB_PASS: ${{ secrets.DB_PASS }}
+          DB_PASS: ${{ secrets.DB_PASS || 'notes_test_pass' }}
           APP_IMAGE: ${{ env.IMAGE_NAME }}:${{ github.sha }}
         run: |
           docker compose -f docker-compose.yml -f docker-compose.prod.yml pull
