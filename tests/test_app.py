@@ -1,5 +1,6 @@
 import app as app_module
 
+
 def test_empty_note_rejected(monkeypatch):
     def fake_init():
         return None

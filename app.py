@@ -1,6 +1,6 @@
 import os
-from flask import Flask,jsonify,request,send_from_directory
 import psycopg2
+from flask import Flask, jsonify, request, send_from_directory
 
 app=Flask(__name__,static_folder='static')
 
@@ -16,7 +16,12 @@ def get_db():
 def init_db():
     conn=get_db()
     cur=conn.cursor()
-    cur.execute('CREATE TABLE IF NOT EXISTS notes (id SERIAL PRIMARY KEY,text TEXT NOT NULL);')
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS notes (
+            id SERIAL PRIMARY KEY,
+            text TEXT NOT NULL
+        );
+    ''')
     conn.commit()
     cur.close()
     conn.close()
@@ -29,7 +34,7 @@ def index():
 def get_notes():
     conn=get_db()
     cur=conn.cursor()
-    cur.execute('SELECT id,text FROM notes ORDER BY id DESC;')
+    cur.execute('SELECT id, text FROM notes ORDER BY id DESC;')
     rows=cur.fetchall()
     cur.close()
     conn.close()
