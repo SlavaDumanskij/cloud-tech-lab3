@@ -69,14 +69,16 @@ jobs:
             ${{ env.IMAGE_NAME }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: ${{ env.IMAGE_NAME }}:${{ github.sha }}
-          format: "table"
-          exit-code: "1"
-          ignore-unfixed: true
-          vuln-type: "os,library"
-          severity: "CRITICAL"
+      - name: Install Trivy
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+      - name: Trivy baseline scan (bad image)
+        run: |
+          docker build -f dockerfile.bad -t notes-bad:ci .
+          trivy image --severity HIGH,CRITICAL --exit-code 0 --format table notes-bad:ci | tee trivy-bad.txt || true
+      - name: Trivy security gate (good image)
+        run: |
+          trivy image --severity CRITICAL --exit-code 1 --ignore-unfixed --format table ${{ env.IMAGE_NAME }}:${{ github.sha }} | tee trivy-good.txt
 
   deploy-and-verify:
     needs: build-scan-push
